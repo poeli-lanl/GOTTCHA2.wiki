@@ -9,7 +9,7 @@ demonstrates superior performance compared with other available tools.
 GOTTCHAv2 is currently under development in BETA stage. Pre-built databases for v1 are incompatible with v2.
 
 -------------------------------------------------------------------
-## DEPENDENCIES
+# DEPENDENCIES
 
 GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to signature sequences. In order to run GOTTCHA2 correctly, your system requires to have following dependencies installed correctly. The YAML file for Conda environment can be found in `environment.yml`.
 
@@ -19,7 +19,7 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
 - samtools
 
 -------------------------------------------------------------------
-## QUICK START
+# QUICK START
 
 1. Install the package:
 
@@ -42,7 +42,7 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
         $ gottcha2 profile -d RefSeq-r220_BAVxH-cg/gottcha_db.species.fna -t 8 -i <FASTQ>
 
 -------------------------------------------------------------------
-## RESULT
+# RESULT
 
 GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - summary (.tsv or .csv) - A summary of profiling results (10 columns) in taxonomic ranks breakdown
