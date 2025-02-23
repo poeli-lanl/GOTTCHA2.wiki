@@ -1,4 +1,4 @@
-# Genomic Origin Through Taxonomic CHAllenge (GOTTCHA)
+# INTRODUCTION
 
 GOTTCHA is an application of a novel, gene-independent and signature-based metagenomic taxonomic profiling
 method with significantly smaller false discovery rates (FDR) that is laptop deployable. Our algorithm was
@@ -50,7 +50,7 @@ GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - lineage (.lineage.tsv or .lineage.tsv) - output lineage and abundance of the profiled taxon per line
 - extract (.extract[TAXID].fastq) - Extracted reads for a specific taxon.
 
-#### Summary and full reports
+## Summary and full reports
 
 A full GOTTCHA2 report has 22 columns in tab-delimited format. The summary report is a brief version that has the first 10 columns and qualified taxonomies. The report lists profiling results at taxonomic rank breakdown from superkingdom to strain, following by other information listed below. The rollup depth of coverage (ROLLUP_DOC) is used to calculate relative abundance (column 10) by default, as well as other relative abundance calculations (column 19-21).
 
@@ -78,7 +78,7 @@ A full GOTTCHA2 report has 22 columns in tab-delimited format. The summary repor
 | 20     | NOTE                  | Only note the reason for being filtered out                                |                                                            |
 
 -------------------------------------------------------------------
-## USAGE
+# USAGE
 
 ```
 usage: gottcha2.py [-h] [-i [FASTQ] [[FASTQ] ...]] [-s [SAMFILE]]
