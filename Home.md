@@ -1,4 +1,10 @@
-# INTRODUCTION
+[![logo](https://gottcha2.readthedocs.io/en/latest/_images/gottcha_icon.png)](https://gottcha2.readthedocs.io/en/latest/_images/gottcha_icon.png)
+
+# Genomic Origin Through Taxonomic CHAllenge (GOTTCHA)
+
+[![gottcha2](https://github.com/poeli/GOTTCHA2/actions/workflows/gottcha.yml/badge.svg?branch=master)](https://github.com/poeli/GOTTCHA2/actions/workflows/gottcha.yml)
+[![bioconda](https://anaconda.org/bioconda/gottcha2/badges/version.svg)](https://anaconda.org/bioconda/gottcha2)
+
 
 GOTTCHA is an application of a novel, gene-independent and signature-based metagenomic taxonomic profiling
 method with significantly smaller false discovery rates (FDR) that is laptop deployable. Our algorithm was
@@ -9,7 +15,7 @@ demonstrates superior performance compared with other available tools.
 GOTTCHAv2 is currently under development in BETA stage. Pre-built databases for v1 are incompatible with v2.
 
 -------------------------------------------------------------------
-# DEPENDENCIES
+## DEPENDENCIES
 
 GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to signature sequences. In order to run GOTTCHA2 correctly, your system requires to have following dependencies installed correctly. The YAML file for Conda environment can be found in `environment.yml`.
 
@@ -19,7 +25,7 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
 - samtools
 
 -------------------------------------------------------------------
-# QUICK START
+## QUICK START
 
 1. Install the package:
 
@@ -42,7 +48,7 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
         $ gottcha2 profile -d RefSeq-r220_BAVxH-cg/gottcha_db.species.fna -t 8 -i <FASTQ>
 
 -------------------------------------------------------------------
-# RESULT
+## RESULT
 
 GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - summary (.tsv or .csv) - A summary of profiling results (10 columns) in taxonomic ranks breakdown
@@ -50,13 +56,42 @@ GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - lineage (.lineage.tsv or .lineage.tsv) - output lineage and abundance of the profiled taxon per line
 - extract (.extract[TAXID].fastq) - Extracted reads for a specific taxon.
 
-## Summary and full reports
+#### Summary and full reports
 
+A full GOTTCHA2 report has 22 columns in tab-delimited format. The summary report is a brief version that has the first 10 columns and qualified taxonomies. The report lists profiling results at taxonomic rank breakdown from superkingdom to strain, following by other information listed below. The rollup depth of coverage (ROLLUP_DOC) is used to calculate relative abundance (column 10) by default, as well as other relative abundance calculations (column 19-21).
+
+| COLUMN | NAME                  | DESCRIPTION                                                                | NOTE                                                       |
+|--------|-----------------------|----------------------------------------------------------------------------|------------------------------------------------------------|
+| 1      | LEVEL                 | Taxonomic rank                                                             |                                                            |
+| 2      | NAME                  | Taxonomic name                                                             |                                                            |
+| 3      | TAXID                 | Taxonomic ID                                                               |                                                            |
+| 4      | READ_COUNT            | Number of mapped reads                                                     |                                                            |
+| 5      | TOTAL_BP_MAPPED       | Total bases of mapped reads                                                |                                                            |
+| 6      | TOTAL_BP_MISMATCH     | Total mismatch bases of mapped reads                                       |                                                            |
+| 7      | LINEAR_LENGTH         | Number of non-overlapping bases covering the signatures                    |                                                            |
+| 8      | LINEAR_DOC            | Linear depth-of-coverage                                                   | = TOTAL_BP_MAPPED / LINEAR_LENGTH                          |
+| 9      | ROLLUP_DOC            | Rollup depth-of-coverage                                                   | = ∑ DOC of sub-level                                       |
+| 10     | REL_ABUNDANCE         | Relative abundance (normalized abundance)                                  | = ABUNDANCE / ∑ ABUNDANCE of given level                   |
+| 11     | LINEAR_COV            | Proportion of covered signatures to total signatures of mapped organism(s) | = LINEAR_LENGTH / SIG_LENGTH_TOL                           |
+| 12     | LINEAR_COV_MAPPED_SIG | Proportion of covered signatures to mapped signatures                      | = LINEAR_LENGTH / SIG_LENGTH_MAPPED                        |
+| 13     | BEST_LINEAR_COV       | Best linear coverage of corresponding taxons                               |                                                            |
+| 14     | DOC                   | Average depth-of-coverage                                                  | = TOTAL_BP_MAPPED / SIG_LENGTH_TOL                         |
+| 15     | BEST_DOC              | Best DOC of corresponding taxons                                           |                                                            |
+| 16     | SIG_LENGTH_TOL        | Length of all signatures in mapped organism(s)                             |                                                            |
+| 17     | SIG_LENGTH_MAPPED     | Length of signatures in mapped signature fragment(s)                       |                                                            |
+| 18     | ABUNDANCE             | abundance of the taxon                                                     | value of either ROLLUP_DOC, READ_COUNT or TOTAL_BP_MAPPED  |
+| 19     | ZSCORE                | Estimated Z-score of depth of coverage of the mapped region                |                                                            |
+| 20     | NOTE                  | Only note the reason for being filtered out                                |                                                            |
+
+-------------------------------------------------------------------
+## USAGE
+
+```
 usage: gottcha2.py [-h] [-i [FASTQ] [[FASTQ] ...]] [-s [SAMFILE]] [-d [MINIMAP2_INDEX]] [-l [LEVEL]] [-ti [FILE]] [-np] [-pm <INT>] [-e [TAXID]] [-fm [STR]] [-r [FIELD]] [-t <INT>] [-o [DIR]] [-p <STR>]
                    [-xm <STR>] [-mc <FLOAT>] [-mr <INT>] [-ml <INT>] [-mz <FLOAT>] [-mf <FLOAT>] [-nc] [-c] [-v] [--silent] [--debug]
 
 Genomic Origin Through Taxonomic CHAllenge (GOTTCHA) is an annotation-independent and signature-based metagenomic taxonomic profiling tool that has significantly smaller FDR than other profiling tools. This
-program is a wrapper to map input reads to pre-computed signature databases using minimap2 and/or to profile mapped reads in SAM format. (VERSION: 2.1.8.10)
+program is a wrapper to map input reads to pre-computed signature databases using minimap2 and/or to profile mapped reads in SAM format.
 
 optional arguments:
   -h, --help            show this help message and exit
@@ -106,6 +141,7 @@ optional arguments:
   --silent              Disable all messages.
   --debug               Debug mode. Provide verbose running messages and keep all temporary files.
 ```
+
 
 ```
 usage: pull_database.py [-h] [-u URL] [-r RANK]
