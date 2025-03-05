@@ -86,7 +86,7 @@ GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - lineage (.lineage.tsv or .lineage.tsv) - output lineage and abundance of the profiled taxon per line
 - extract (.extract[TAXID].fastq) - Extracted reads for a specific taxon.
 
-#### Summary and full reports
+### Summary and full reports
 
 A full GOTTCHA2 report has 22 columns in tab-delimited format. The summary report is a brief version that has the first 10 columns and qualified taxonomies. The report lists profiling results at taxonomic rank breakdown from superkingdom to strain, following by other information listed below. The rollup depth of coverage (ROLLUP_DOC) is used to calculate relative abundance (column 10) by default, as well as other relative abundance calculations (column 19-21).
 
