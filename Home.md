@@ -21,7 +21,7 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
 - samtools
 
 -------------------------------------------------------------------
-## QUICK START
+## INSTALLATION
 
 1. Install the package:
 
@@ -42,6 +42,40 @@ GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to si
         OR
         
         $ gottcha2 profile -d RefSeq-r220_BAVxH-cg/gottcha_db.species.fna -t 8 -i <FASTQ>
+
+-------------------------------------------------------------------
+## PROFILING
+
+GOTTCHA2 can be used in various profiling scenarios based on your sequencing technology and analysis requirements. Here are common use cases with command examples:
+
+### Standard profiling (Illumina reads)
+
+For standard short reads from Illumina sequencing:
+```
+$ gottcha2.py -d gottcha_db.species.fna -t 8 -i <FASTQ>
+```
+
+
+### Profiling with Nanopore reads
+
+For long reads from Nanopore sequencing:
+```
+$ gottcha2.py -d gottcha_db.species.fna -t 8 -i <FASTQ> --nanopore
+```
+
+### Profiling with a pre-mapped SAM file
+
+If you already have a SAM file from a previous mapping step:
+```
+$ gottcha2.py -s <SAMFILE> -d gottcha_db.species.fna -t 8
+```
+
+### Extracting reads for a specific taxon
+
+To extract reads mapping to a specific taxon (e.g., TAXID 666):
+```
+$ gottcha2.py -d gottcha_db.species.fna -t 8 -i <FASTQ> -e 666
+```
 
 -------------------------------------------------------------------
 ## RESULT
