@@ -99,7 +99,7 @@ To extract reads mapping to a specific taxon (e.g., TAXID 666):
 $ gottcha2.py -d gottcha_db.species.fna -t 8 -s sample.gottcha_species.sam -e 666
 ```
 
-> GOTTCHA2 supports extracting multiple taxa simultaneously. Taxa can be specified using NCBI tax IDs or names, separated by commas (`,`) in a single string, or listed in a text file prefixed with an `@` symbol (e.g., `-e @taxa_list.txt`). For example, option `-e "666,562"` will extract reads mapped to "Vibrio cholerae" and "Escherichia coli". It's e`-e "Vibrio cholerae,Escherichia coli"` or `-e "666,Escherichia coli"`
+> GOTTCHA2 supports extracting multiple taxa simultaneously. Taxa can be specified using NCBI tax IDs or names, separated by commas (`,`) in a single string, or listed in a text file prefixed with an `@` symbol (e.g., `-e @taxa_list.txt`). For example, option `-e "666,562"` will extract reads mapped to "Vibrio cholerae" and "Escherichia coli". It is equivalent to `-e "Vibrio cholerae,Escherichia coli"` or `-e "666,Escherichia coli"`. The taxa included in the database are legitimate, but only the primary taxonomy is verified. Additionally, some taxa may have been renamed. To view all available taxonomies, simply check the `[db].tax.tsv` or `[db].stats file`.
 >   
 > Command options:
 > - `-d`: Path to the GOTTCHA2 database.
