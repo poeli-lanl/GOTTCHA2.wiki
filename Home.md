@@ -99,12 +99,36 @@ To extract reads mapping to a specific taxon (e.g., TAXID 666):
 $ gottcha2.py -d gottcha_db.species.fna -t 8 -s sample.gottcha_species.sam -e 666
 ```
 
-> GOTTCHA2 supports extracting multiple taxa simultaneously. Taxa can be specified using NCBI tax IDs or names, separated by commas (`,`) in a single string, or listed in a text file prefixed with an `@` symbol (e.g., `-e @taxa_list.txt`). For example, option `-e "666,562"` will extract reads mapped to "Vibrio cholerae" and "Escherichia coli". It is equivalent to `-e "Vibrio cholerae,Escherichia coli"` or `-e "666,Escherichia coli"`. The taxa included in the database are legitimate, but only the primary taxonomy is verified. Additionally, some taxa may have been renamed. To view all available taxonomies, simply check the `[db].tax.tsv` or `[db].stats file`.
+> GOTTCHA2 supports extracting multiple taxa simultaneously. Taxa can be specified using NCBI tax IDs or names, separated by commas (`,`) in a single string, or listed in a text file prefixed with an `@` symbol (e.g., `-e @taxa_list.txt`). For example, option `-e "666,562"` will extract reads mapped to "Vibrio cholerae" and "Escherichia coli". It's e`-e "Vibrio cholerae,Escherichia coli"` or `-e "666,Escherichia coli"`
 >   
 > Command options:
 > - `-d`: Path to the GOTTCHA2 database.
 > - `-t`: Number of CPUs to use.
 > - `-s`: The SAM file from a previous run.
+
+-------------------------------------------------------------------
+## PROFILING THRESHOLDS
+
+A set of empirical thresholds is applied by default and can be adjusted to suit various applications. These thresholds are used at the strain level to determine whether there is sufficient evidence to consider a strain present. Valid strains are then aggregated at the species level and reported in the summary TSV file. All strains, regardless of filtering, are included in the full report (*.full.tsv), with a `NOTE` column that explains why a strain was not aggregated to a higher level.
+
+It is particularly important to adjust these thresholds when working with long reads. For example, Oxford Nanopore reads offer a `--nanopore` option that sets parameters to `-xm map-ont -mr 1 -mf 0 -mz 0`. To disable these thresholds entirely, set their values to `0` or use the `-nc, --noCutoff` option.
+
+### Threshold Parameters
+`-mc <FLOAT>, --minCov <FLOAT>`
+> Minimum proportion of signature bases covered required for a strain to be considered present. Default: 0.005 (0.5%).
+
+`-mr <INT>, --minReads <INT>`
+> Minimum number of mapped reads required for a strain to be considered present. Default: 3 reads.
+
+`-ml <INT>, --minLen <INT>`
+> Minimum number of signature bases covered required for a strain to be considered present. Default: 60 bp.
+
+`-mz <FLOAT>, --maxZscore <FLOAT>`
+> Maximum estimated z-score for the depth of the mapped region. This threshold helps determine if mapped reads are concentrated in a short region (indicating stacking) or spread across the signature. Higher values indicate more stacking. Default: 30.
+
+`-mf <FLOAT>, --matchFactor <FLOAT>`
+> Minimum proportion of alignment for signature fragments (which can be as short as 30 bp) to be considered a valid match, reducing the chance of random matches. Default: 0.5.
+
 
 -------------------------------------------------------------------
 ## RESULT
