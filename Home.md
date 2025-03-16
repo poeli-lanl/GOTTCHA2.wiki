@@ -113,7 +113,7 @@ A set of empirical thresholds is applied by default for short reads and can be a
 
 Options/thresholds need to be adjusted while working with long reads. For example, Oxford Nanopore reads offer a `--nanopore` option that sets parameters to `-xm map-ont -mr 1 -mf 0 -mz 0`.
 
-### Threshold Parameters
+#### Threshold Parameters
 `-mc <FLOAT>, --minCov <FLOAT>`
 > Minimum proportion of signature bases covered required for a strain to be considered present. Default: 0.005 (0.5%).
 
