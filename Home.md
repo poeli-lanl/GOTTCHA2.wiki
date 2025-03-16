@@ -109,9 +109,9 @@ $ gottcha2.py -d gottcha_db.species.fna -t 8 -s sample.gottcha_species.sam -e 66
 -------------------------------------------------------------------
 ## PROFILING THRESHOLDS
 
-A set of empirical thresholds is applied by default and can be adjusted to suit various applications. These thresholds are used at the strain level to determine whether there is sufficient evidence to consider a strain present. Valid strains are then aggregated at the species level and reported in the summary TSV file. All strains, regardless of filtering, are included in the full report (*.full.tsv), with a `NOTE` column that explains why a strain was not aggregated to a higher level.
+A set of empirical thresholds is applied by default for short reads and can be adjusted to suit various applications. At the genome level, these thresholds are used to decide whether the observed signatures should be aggregated and report at the target taxonomic level. For example, when a species-level database is used, valid reads that meet the threshold criteria are aggregated at the species level and subsequently summarized in a TSV file. It is important to note that because the method relies on species-level signatures, it is not designed to resolve strain-level differences; it simply associates the observed signatures with the corresponding genome. This approach ensures that only high-confidence genomic data contributes to the final species-level profile. All mapped genomes of signatures, regardless of filtering, are included in the full report (*.full.tsv), with a `NOTE` column that explains why a strain was not aggregated to a higher level. To disable these thresholds entirely, set their values to `0` or use the `-nc, --noCutoff` option.
 
-It is particularly important to adjust these thresholds when working with long reads. For example, Oxford Nanopore reads offer a `--nanopore` option that sets parameters to `-xm map-ont -mr 1 -mf 0 -mz 0`. To disable these thresholds entirely, set their values to `0` or use the `-nc, --noCutoff` option.
+Options/thresholds need to be adjusted while working with long reads. For example, Oxford Nanopore reads offer a `--nanopore` option that sets parameters to `-xm map-ont -mr 1 -mf 0 -mz 0`.
 
 ### Threshold Parameters
 `-mc <FLOAT>, --minCov <FLOAT>`
