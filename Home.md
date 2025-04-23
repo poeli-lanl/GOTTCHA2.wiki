@@ -137,32 +137,49 @@ GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
 - summary (.tsv or .csv) - A summary of profiling results (10 columns) in taxonomic ranks breakdown
 - full (.tsv or .csv) - A full profiling results including unfiltered profiling results and additional columns
 - lineage (.lineage.tsv or .lineage.tsv) - output lineage and abundance of the profiled taxon per line
-- extract (.extract[TAXID].fastq) - Extracted reads for a specific taxon.
+- extract (.extract.fastq) - Extracted reads
 
-#### Summary and full reports
+### GOTTCHA2 Full Report Fields
 
-A full GOTTCHA2 report has 18 columns in tab-delimited format. The summary report is a brief version that has the first 10 columns and qualified taxonomies. The report lists profiling results at taxonomic rank breakdown from superkingdom to strain, following by other information listed below. The rollup depth of coverage (ROLLUP_DOC) is used to calculate relative abundance (column 10) by default.
+The GOTTCHA2 full report contains detailed information about the taxonomic profiling results. This document describes all 26 columns in the full report.
 
-| COLUMN | NAME                  | DESCRIPTION                                                                | NOTE                                                       |
-|--------|-----------------------|----------------------------------------------------------------------------|------------------------------------------------------------|
-| 1      | LEVEL                 | Taxonomic rank                                                             |                                                            |
-| 2      | NAME                  | Taxonomic name                                                             |                                                            |
-| 3      | TAXID                 | Taxonomic ID                                                               |                                                            |
-| 4      | READ_COUNT            | Number of mapped reads                                                     |                                                            |
-| 5      | TOTAL_BP_MAPPED       | Total bases of mapped reads                                                |                                                            |
-| 6      | TOTAL_BP_MISMATCH     | Total mismatch bases of mapped reads                                       |                                                            |
-| 7      | LINEAR_LEN         | Number of non-overlapping bases covering the signatures                    |                                                            |
-| 8      | LINEAR_DOC            | Linear depth-of-coverage                                                   | = TOTAL_BP_MAPPED / LINEAR_LENGTH                          |
-| 9      | ROLLUP_DOC            | Rollup depth-of-coverage                                                   | = ∑ DOC of sub-level                                       |
-| 10     | REL_ABUNDANCE         | Relative abundance (normalized abundance)                                  | = ABUNDANCE / ∑ ABUNDANCE of given level                   |
-| 11     | LINEAR_COV            | Proportion of covered signatures to total signatures of mapped organism(s) | = LINEAR_LENGTH / SIG_LENGTH_TOL                           |
-| 12     | LINEAR_COV_MAPPED_SIG | Proportion of covered signatures to mapped signatures                      | = LINEAR_LENGTH / SIG_LENGTH_MAPPED                        |
-| 13     | BEST_LINEAR_COV       | Best linear coverage of corresponding taxons                               |                                                            |
-| 14     | MAPPED_SIG_LENGTH     | Length of signatures of mapped signature fragment                                                  |                          |
-| 15     | TOL_SIG_LENGTH        | Length of all signatures in mapped organism(s)                             |                                                            |
-| 16     | ABUNDANCE             | abundance of the taxon                                                     | value of either ROLLUP_DOC, READ_COUNT or TOTAL_BP_MAPPED  |
-| 17     | ZSCORE                | Estimated Z-score of depth of coverage of the mapped region                |                                                            |
-| 18     | NOTE                  | Only note the reason for being filtered out                                |                                                            |
+| Field Name | Description |
+|------------|-------------|
+| LEVEL | Taxonomic level (major levels from superkingdom to strain) |
+| NAME | Name of the taxon |
+| TAXID | NCBI Taxonomy ID |
+| READ_COUNT | Number of reads mapped to this taxon |
+| TOTAL_BP_MAPPED | Total number of base pairs mapped to this taxon's signatures |
+| TOTAL_BP_MISMATCH | Total number of base pair mismatches in the alignments |
+| COVERED_SIG_LEN | Total length of mapped signature regions (former linear coverage) |
+| BEST_SIG_COV | Highest signature coverage observed (SIG_COV) at strain level |
+| DEPTH | Depth of coverage (TOTAL_BP_MAPPED / TOTAL_SIG_LEN) |
+| REL_ABUNDANCE | Relative abundance calculated using the specified abundance field (default: DEPTH) |
+| PARENT_NAME | Name of the parent taxon |
+| PARENT_TAXID | NCBI Taxonomy ID of the parent taxon |
+| COVERED_SIG_DEPTH | Depth over covered regions only (TOTAL_BP_MAPPED / COVERED_SIG_LEN) |
+| COVERED_MAPPED_SIG_COV | Ratio of covered signature length to mapped signature length (COVERED_SIG_LEN / MAPPED_SIG_LEN) |
+| SIG_COV | Signature coverage (COVERED_SIG_LEN / TOTAL_SIG_LEN) |
+| MAPPED_SIG_LEN | Total length of signature fragments that had at least one read mapped |
+| TOTAL_SIG_LEN | Total length of all signature sequences for this taxon |
+| ZSCORE | Z-score for depth distribution, indicates how uniform the coverage is (lower is better) |
+| GENOMIC_CONTENT_ADJ | Estimated genomic content, adjusted for genome size |
+| ABUNDANCE | Raw abundance value (from the specified column used for REL_ABUNDANCE calculation) |
+| REL_ABUNDANCE_DEPTH | Relative abundance calculated using depth of coverage |
+| REL_ABUNDANCE_GC | Relative abundance calculated using genomic content adjustment |
+| SIG_LEVEL | Taxonomic level of the signatures used for mapping |
+| GENOME_COUNT | Number of reference genomes rolled up into this taxon |
+| GENOME_SIZE | Combined size of the genomes for this taxon |
+| NOTE | Additional information, including reasons for filtering if applicable |
+
+### Notes About Specific Fields
+
+- **BEST_SIG_COV**: This value is compared against the minimum signature coverage threshold (`--minCov`).
+- **READ_COUNT**: This value is compared against the minimum read count threshold (`--minReads`).
+- **COVERED_SIG_LEN**: This value is compared against the minimum signature length threshold (`--minLen`).
+- **ZSCORE**: This value is compared against the maximum Z-score threshold (`--maxZscore`). A high Z-score indicates uneven coverage which might suggest biased mapping.
+- **REL_ABUNDANCE**: The column used for this calculation can be specified with the `--relAbu` option. Valid options are DEPTH, READ_COUNT, or GENOMIC_CONTENT_ADJ.
+- **NOTE**: This field will contain reasons why a taxon was filtered out if it didn't meet the specified thresholds.
 
 -------------------------------------------------------------------
 ## USAGE
