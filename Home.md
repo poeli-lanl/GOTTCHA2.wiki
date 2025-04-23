@@ -162,14 +162,14 @@ The GOTTCHA2 full report contains detailed information about the taxonomic profi
 | SIG_COV | Signature coverage (COVERED_SIG_LEN / TOTAL_SIG_LEN) |
 | MAPPED_SIG_LEN | Total length of signature fragments that had at least one read mapped |
 | TOTAL_SIG_LEN | Total length of all signature sequences for this taxon |
-| ZSCORE | Z-score for depth distribution, indicates how uniform the coverage is (lower is better) |
-| GENOMIC_CONTENT_ADJ | Estimated genomic content, adjusted for genome size |
+| ZSCORE | Estimated Z-score for depth distribution, indicates how uniform the coverage is (lower is better) |
+| GENOMIC_CONTENT_ADJ | Estimated genomic content, adjusted for genome size (TOTAL_BP_MAPPED / TOTAL_SIG_LEN * GENOME_SIZE) |
 | ABUNDANCE | Raw abundance value (from the specified column used for REL_ABUNDANCE calculation) |
 | REL_ABUNDANCE_DEPTH | Relative abundance calculated using depth of coverage |
 | REL_ABUNDANCE_GC | Relative abundance calculated using genomic content adjustment |
 | SIG_LEVEL | Taxonomic level of the signatures used for mapping |
 | GENOME_COUNT | Number of reference genomes rolled up into this taxon |
-| GENOME_SIZE | Combined size of the genomes for this taxon |
+| GENOME_SIZE | Combined size of the original genomes for this taxon |
 | NOTE | Additional information, including reasons for filtering if applicable |
 
 ### Notes About Specific Fields
