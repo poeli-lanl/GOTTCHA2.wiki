@@ -185,11 +185,12 @@ The GOTTCHA2 full report contains detailed information about the taxonomic profi
 ## USAGE
 
 ```
-usage: gottcha2.py [-h] [-i [FASTQ] [[FASTQ] ...]] [-s [SAMFILE]] [-d [MINIMAP2_INDEX]] [-l [LEVEL]] [-ti [FILE]] [-np] [-pm <INT>] [-e [TAXID]] [-fm [STR]] [-r [FIELD]] [-t <INT>] [-o [DIR]] [-p <STR>]
-                   [-xm <STR>] [-mc <FLOAT>] [-mr <INT>] [-ml <INT>] [-mz <FLOAT>] [-mf <FLOAT>] [-nc] [-c] [-v] [--silent] [--debug]
+gottcha2.py --help
+usage: gottcha2.py [-h] [-i [FASTQ] [[FASTQ] ...]] [-s [SAMFILE]] [-d [GOTTCHA2_db]] [-l [LEVEL]] [-ti [PATH]] [-np] [-pm <INT>] [-e TAXON[,TAXON2,...]] [-ef] [-eo] [-fm [STR]] [-r [FIELD]] [-t <INT>] [-o [DIR]] [-p <STR>] [-xm <STR>] [-mc <FLOAT>] [-mr <INT>] [-ml <INT>] [-mz <FLOAT>]
+                   [-mf <FLOAT>] [-nc] [-a [FILE]] [-rm {yes,no,auto}] [-c] [-v] [--silent] [--verbose] [--debug]
 
-Genomic Origin Through Taxonomic CHAllenge (GOTTCHA) is an annotation-independent and signature-based metagenomic taxonomic profiling tool that has significantly smaller FDR than other profiling tools. This
-program is a wrapper to map input reads to pre-computed signature databases using minimap2 and/or to profile mapped reads in SAM format.
+Genomic Origin Through Taxonomic CHAllenge (GOTTCHA) is an annotation-independent and signature-based metagenomic taxonomic profiling tool that has significantly smaller FDR than other profiling tools. This program is a wrapper to map input reads to pre-computed signature databases using
+minimap2 and/or to profile mapped reads in SAM format. (VERSION: 2.1.9.1)
 
 options:
   -h, --help            show this help message and exit
@@ -200,24 +201,23 @@ options:
   -d [GOTTCHA2_db], --database [GOTTCHA2_db]
                         The path and prefix of the GOTTCHA2 database.
   -l [LEVEL], --dbLevel [LEVEL]
-                        Specify the taxonomic level of the input database. You can choose one rank from "superkingdom", "phylum", "class", "order",
-                        "family", "genus", "species" and "strain". The value will be auto-detected if the input database ended with levels (e.g.
-                        GOTTCHA_db.species).
+                        Specify the taxonomic level of the input database. You can choose one rank from "superkingdom", "phylum", "class", "order", "family", "genus", "species" and "strain". The value will be auto-detected if the input database ended with levels (e.g. GOTTCHA_db.species).
   -ti [PATH], --taxInfo [PATH]
-                        Specify the path to the taxonomy information directory or file. The program will attempt to locate a matching .tax.tsv file
-                        for the specified database. If it cannot find one, it will use the ‘taxonomy_db’ directory located in the same directory as
-                        the executable by default.
+                        Specify the path to the taxonomy information directory or file. The program will attempt to locate a matching .tax.tsv file for the specified database. If it cannot find one, it will use the ‘taxonomy_db’ directory located in the same directory as the executable by
+                        default.
   -np, --nanopore       Adjust options for Nanopore reads. It will overwrite the other options to '-xm map-ont -mr 1 -mf 0 -mz 0'.
   -pm <INT>, --mismatch <INT>
                         Mismatch penalty for the aligner. [default: 10]
-  -e [TAXON[,TAXON2, TAXON3...]] or [@FILE], --extract [TAXON[,TAXON2, TAXON3...]] or [@FILE]
-                        Extract reads mapping to specific TAXIDs. Either comma-separated list or filename with one taxid per line. Examples: -e
-                        "1234,5678" or -e @taxids.txt [default: None]
+  -e TAXON[,TAXON2,...], --extract TAXON[,TAXON2,...]
+                        Extract mapped reads for specific taxa to a FASTA or FASTQ file. You can specify taxa in one of the following ways: - Comma-separated list of taxon IDs: e.g., -e '1234,5678' - File containing a list of taxon IDs (one per line): e.g., -e '@taxids.txt' - File with read
+                        limits and format: e.g., -e '@taxids.txt:1000:fasta' This limits the number of reads extracted per taxon to <NUMBER> and outputs in <FORMAT> (fasta or fastq). Use 'all' to extract all matching taxa/reads. [default: None]
+  -ef, --extractFullRef
+                        Extract up to 20 sequences per reference from the SAM file and save them to a FASTA file. Equivalent to using: -e 'all:20:fasta'.
+  -eo, --extractOnly    While --extract is specified, this option will only extract the reads and not perform any further processing of the SAM file.
   -fm [STR], --format [STR]
                         Format of the results; available options include tsv, csv or biom. [default: tsv]
   -r [FIELD], --relAbu [FIELD]
-                        The field will be used to calculate relative abundance. You can specify one of the following fields: "LINEAR_LENGTH",
-                        "TOTAL_BP_MAPPED", "READ_COUNT" and "LINEAR_DOC". [default: ROLLUP_DOC]
+                        The field will be used to calculate relative abundance. You can specify one of the following fields: "COVERED_SIG_LEN", "TOTAL_BP_MAPPED", "READ_COUNT" and "COVERED_SIG_DEPTH". [default: AGG_DEPTH]
   -t <INT>, --threads <INT>
                         Number of threads [default: 1]
   -o [DIR], --outdir [DIR]
@@ -236,25 +236,14 @@ options:
                         Maximum estimated z-score for the depths of the mapped region. Set to 0 to disable. [default: 30]
   -mf <FLOAT>, --matchFactor <FLOAT>
                         Minimum fraction of the read or signature fragment required to be considered a valid match. [default: 0.5]
-  -nc, --noCutoff       Remove all cutoffs. This option is equivalent to use. [-mc 0 -mr 0 -ml 0 -mf 0 -mz 0]
-  -sm, --skipRemoveMultiple
-                        This option can be use to skip the step to removal of multiple hits If you are sure there are no multiple hits for the same
-                        reads in the SAM file.
+  -nc, --noCutoff       Remove all cutoffs. This option is equivalent to use [-mc 0 -mr 0 -ml 0 -mf 0 -mz 0]
+  -a [FILE], --accExclusionList [FILE]
+                        List of excluded accessions from the database (e.g. plasmid accessions).
+  -rm {yes,no,auto}, --removeMultipleHits {yes,no,auto}
+                        The multiple hit removal step is automatically enabled for sequence input files and disabled for SAM files. Users can explicitly control this behavior by specifying 'yes' or 'no' to force the step to be enabled or disabled. [default: auto]
   -c, --stdout          Write on standard output.
   -v, --version         Print version number.
   --silent              Disable all messages.
   --verbose             Provide verbose messages.
   --debug               Debug mode. Provide verbose running messages and keep all temporary files.
-```
-
-
-```
-usage: pull_database.py [-h] [-u URL] [-r RANK]
-
-This script will pull the latest version of the Gottcha2 database.
-
-optional arguments:
-  -h, --help            show this help message and exit
-  -u URL, --url URL     specify a URL to pull from (will override the default)
-  -r RANK, --rank RANK  taxonomic rank of the database (superkingdom, phylum, class, order, famiily, genus, species)
 ```
