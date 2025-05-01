@@ -157,6 +157,8 @@ The GOTTCHA2 full report contains detailed information about the taxonomic profi
 | REL_ABUNDANCE | Relative abundance calculated using the specified abundance field (default: DEPTH) |
 | PARENT_NAME | Name of the parent taxon |
 | PARENT_TAXID | NCBI Taxonomy ID of the parent taxon |
+| TOTAL_READ_LEN | Total length of the mapped reads |
+| READ_IDT | Mapping identity (TOTAL_BP_MAPPED-TOTAL_BP_MISMATCH)/TOTAL_READ_LEN |
 | COVERED_SIG_DEPTH | Depth over covered regions only (TOTAL_BP_MAPPED / COVERED_SIG_LEN) |
 | COVERED_MAPPED_SIG_COV | Ratio of covered signature length to mapped signature length (COVERED_SIG_LEN / MAPPED_SIG_LEN) |
 | SIG_COV | Signature coverage (COVERED_SIG_LEN / TOTAL_SIG_LEN) |
