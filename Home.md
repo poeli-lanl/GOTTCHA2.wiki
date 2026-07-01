@@ -1,255 +1,622 @@
 [![logo](https://gottcha2.readthedocs.io/en/latest/_images/gottcha_icon.png)](https://gottcha2.readthedocs.io/en/latest/_images/gottcha_icon.png)
 
-# Genomic Origin Through Taxonomic CHAllenge (GOTTCHA)
+# Genomic Origin Through Taxonomic CHAllenge (GOTTCHA2)
 
-GOTTCHA is an application of a novel, gene-independent and signature-based metagenomic taxonomic profiling
-method with significantly smaller false discovery rates (FDR) that is laptop deployable. Our algorithm was
-tested and validated on twenty synthetic and mock datasets ranging in community composition and complexity,
-was applied successfully to data generated from spiked environmental and clinical samples, and robustly
-demonstrates superior performance compared with other available tools.
+GOTTCHA2 is a gene-independent, signature-based metagenomic taxonomic profiler for sequencing reads. It is designed to reduce false discoveries while remaining practical to run on a workstation or laptop. Instead of relying on marker genes, it maps reads to precomputed unique signature fragments and estimates abundance from signature coverage and depth.
 
-GOTTCHAv2 is currently under development in BETA stage. Pre-built databases for v1 are incompatible with v2.
+> GOTTCHA v1 databases are not compatible with GOTTCHA2.
 
--------------------------------------------------------------------
-## DEPENDENCIES
+---
 
-GOTTCHA2 profiler is written in Python3 and leverage minimap2 to map reads to signature sequences. In order to run GOTTCHA2 correctly, your system requires to have following dependencies installed correctly. The YAML file for Conda environment can be found in `environment.yml`.
+## Table of contents
 
-- Python 3.6+
-- minimap2 2.17+
-- pandas
-- samtools
+- [What's new](#whats-new)
+- [Installation](#installation)
+- [Dependencies](#dependencies)
+- [Databases](#databases)
+- [Quick start](#quick-start)
+- [Command overview](#command-overview)
+- [Profiling](#profiling)
+- [Fast profile mode](#fast-profile-mode)
+- [Read extraction](#read-extraction)
+- [Output files](#output-files)
+- [Thresholds and filtering](#thresholds-and-filtering)
+- [Full report fields](#full-report-fields)
+- [Troubleshooting](#troubleshooting)
+- [License and citation](#license-and-citation)
 
--------------------------------------------------------------------
-## INSTALLATION
+---
 
-1. Install the package:
+## What's new
 
-        via conda `conda install -c bioconda gottcha2`
+Recent GOTTCHA2 releases through v2.4.0 include several workflow changes that are worth knowing before you start:
 
-        OR
+- **Fast prefiltering mode**: `fast-profile` uses `sylph` to prefilter the reference set before read mapping while producing results comparable to the standard `profile` workflow. Depending on the sample and database, it often reduces runtime by about 5–10× and memory usage by roughly 2–10×.
+- **Current CLI**: the supported entry points are `profile`, `fast-profile`, `extract`, `sam2bam`, `download`, and `version`.
+- **Updated identity handling**: the reported `SNI_SCORE` is based on consensus identity rather than the legacy read-weighted identity metric.
+- **BAM-based workflow**: runs use sorted and indexed BAM for downstream processing instead of keeping SAM as the main intermediate.
+- **Legacy compatibility**: the older `gottcha2.py` workflow (SAM-based) is still available for compatibility, but it is frozen at v2.2.3.
 
-        Download or git clone GOTTCHA2 from this repository and run `pip install .`
+---
 
-3. Download the latest version of the GOTTCHA2 database. (This step may take some time)
+## Installation
 
-        https://ref-db.edgebioinformatics.org/gottcha2/RefSeq-r220/
+### Option A: Conda
 
-4. Run GOTTCHA2:
-        
-        $ gottcha2.py -d RefSeq-r220_BAVxH-cg/gottcha_db.species.fna -t 8 -i <FASTQ>
-        
-        OR
-        
-        $ gottcha2 profile -d RefSeq-r220_BAVxH-cg/gottcha_db.species.fna -t 8 -i <FASTQ>
-
--------------------------------------------------------------------
-
-## PROFILING
-
-GOTTCHA2 can be used in various profiling scenarios based on your sequencing technology and analysis requirements. Below are some common use cases along with command examples.
-
-### Standard Profiling (Illumina Reads)
-
-For standard short reads from Illumina sequencing, you can use the following command:
-```
-$ gottcha2.py -d gottcha_db.species.fna -t 8 -i sample.1.fastq.gz sample.2.fastq.gz
+```bash
+conda install -c bioconda gottcha2
 ```
 
-> GOTTCHA2 uses minimap2 to map reads to signature sequences. If users provide paired-end reads, minimap2 attempts to map them as pairs. However, since signature fragments can be as short as 30 bp, all mapped reads are counted individually as single-end reads. For example, both the first and second mates of a paired-end read will be counted separately, contributing two reads to the profiler.
-> 
-> Command options:
-> - `-d`: Path to the GOTTCHA2 database.
-> - `-t`: Number of threads to use.
-> - `-i`: Input FASTQ file(s); can accept gzipped files directly.
+### Option B: Install from source
 
-### Profiling with Nanopore Reads
+Install the external tools first, then install the Python package:
 
-To profile an ONT dataset (`sample.fastq.gz`) using 8 CPUs and a specified database:
-```
-$ gottcha2.py -d /path/to/gottcha_db.species.fna -t 8 -i sample.fastq.gz --nanopore
-```
+```bash
+# required for profile
+# add sylph as well if you plan to use fast-profile
+git clone https://github.com/poeli/GOTTCHA2
+cd GOTTCHA2
+python -m pip install .
 
-> The `--dbLevel` is automatically set to `species`, as indicated by the database name (`gottcha_db.[level].fna`). Results will be reported starting at this level, with data from more specific levels aggregated here.
-> 
-> Command options:
-> - `-d`: Path to the GOTTCHA2 database for Minimap2 indexing.
-> - `-t`: Number of CPUs to use.
-> - `-i`: Input FASTQ file(s); can accept sequences in FASTA format as well.
-> - `--nanopore`: Adjusts parameters for Nanopore reads, equivalent to `-xm map-ont -mr 1 -mf 0 -mz 0`.
-
-### Profiling with a Previously Generated SAM File
-
-To profile a previously run sample with new thresholds:
-```
-$ gottcha2.py -s sample.gottcha_species.sam -d /path/to/gottcha_db.species.fna -mz 0 -t 8
+# development install
+python -m pip install -e .
 ```
 
-> The SAM file output can be reused to skip the read-mapping step. Users can utilize it to adjust thresholds, extract reads, and perform other analyses. However, all `@` headers are not included in the SAM file.
->
-> Command options:
-> - `-s`: The SAM file from the previous run.
-> - `-d`: Path/prefix to the Minimap2 index (.mmi) of the GOTTCHA2 database.
-> - `-t`: Number of CPUs to use.
+Confirm the installation:
 
-### Extracting Reads for Specific Taxon(s)
-
-To extract reads mapping to a specific taxon (e.g., TAXID 666):
-```
-$ gottcha2.py -d gottcha_db.species.fna -t 8 -s sample.gottcha_species.sam -e 666
+```bash
+gottcha2 version
+gottcha2 profile --help
+gottcha2 fast-profile --help
 ```
 
-> GOTTCHA2 supports extracting multiple taxa simultaneously. Taxa can be specified using NCBI tax IDs or names, separated by commas (`,`) in a single string, or listed in a text file prefixed with an `@` symbol (e.g., `-e @taxa_list.txt`). For example, option `-e "666,562"` will extract reads mapped to "Vibrio cholerae" and "Escherichia coli". It's e`-e "Vibrio cholerae,Escherichia coli"` or `-e "666,Escherichia coli"`
->   
-> Command options:
-> - `-d`: Path to the GOTTCHA2 database.
-> - `-t`: Number of CPUs to use.
-> - `-s`: The SAM file from a previous run.
+For containerized usage, see [DOCKER.md](../DOCKER.md).
 
--------------------------------------------------------------------
-## PROFILING THRESHOLDS
+---
 
-A set of empirical thresholds is applied by default for short reads and can be adjusted to suit various applications. At the genome level, these thresholds are used to decide whether the observed signatures should be aggregated and report at the target taxonomic level. For example, when a species-level database is used, valid reads that meet the threshold criteria are aggregated at the species level and subsequently summarized in a TSV file. It is important to note that because the method relies on species-level signatures, it is not designed to resolve strain-level differences; it simply associates the observed signatures with the corresponding genome. This approach ensures that only high-confidence genomic data contributes to the final species-level profile. All mapped genomes of signatures, regardless of filtering, are included in the full report (*.full.tsv), with a `NOTE` column that explains why a strain was not aggregated to a higher level. To disable these thresholds entirely, set their values to `0` or use the `-nc, --noCutoff` option.
+## Dependencies
 
-Options/thresholds need to be adjusted while working with long reads. For example, Oxford Nanopore reads offer a `--nanopore` option that sets parameters to `-xm map-ont -mr 1 -mf 0 -mz 0`.
+GOTTCHA2 requires Python 3.9+.
 
-#### Threshold Parameters
-`-mc <FLOAT>, --minCov <FLOAT>`
-> Minimum proportion of signature bases covered required for a strain to be considered present. Default: 0.005 (0.5%).
+Runtime dependencies:
 
-`-mr <INT>, --minReads <INT>`
-> Minimum number of mapped reads required for a strain to be considered present. Default: 3 reads.
+- `minimap2` for mapping
+- `samtools` and `pysam` for BAM conversion and parsing
+- `numpy` and `pandas`
+- `requests`
+- `tqdm`
+- `biom-format` if you use `--format biom`
+- `sylph` if you use `fast-profile`
 
-`-ml <INT>, --minLen <INT>`
-> Minimum number of signature bases covered required for a strain to be considered present. Default: 60 bp.
+A Conda environment file is provided as `environment.yml`.
 
-`-mz <FLOAT>, --maxZscore <FLOAT>`
-> Maximum estimated z-score for the depth of the mapped region. This threshold helps determine if mapped reads are concentrated in a short region (indicating stacking) or spread across the signature. Higher values indicate more stacking. Default: 30.
+---
 
-`-mf <FLOAT>, --matchFactor <FLOAT>`
-> Minimum proportion of alignment for signature fragments (which can be as short as 30 bp) to be considered a valid match, reducing the chance of random matches. Default: 0.5.
+## Databases
 
+### Prebuilt databases
 
--------------------------------------------------------------------
-## RESULT
+The default download target used by `gottcha2 download` is:
 
-GOTTCHA2 can output the profiling results in either CSV, TSV or BIOM format.
-- summary (.tsv or .csv) - A summary of profiling results (10 columns) in taxonomic ranks breakdown
-- full (.tsv or .csv) - A full profiling results including unfiltered profiling results and additional columns
-- lineage (.lineage.tsv or .lineage.tsv) - output lineage and abundance of the profiled taxon per line
-- extract (.extract.fastq) - Extracted reads
-
-### GOTTCHA2 Full Report Fields
-
-The GOTTCHA2 full report contains detailed information about the taxonomic profiling results. This document describes all 26 columns in the full report.
-
-| Field Name             | Description                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| LEVEL                  | Taxonomic level (major levels from superkingdom to strain)                                                                  |
-| NAME                   | Name of the taxon                                                                                                           |
-| TAXID                  | NCBI Taxonomy ID                                                                                                            |
-| READ_COUNT             | Number of reads mapped to this taxon                                                                                        |
-| TOTAL_BP_MAPPED        | Total number of base pairs mapped to this taxon’s signatures                                                                |
-| SNI_SCORE              | Signature Nucleotide Identity (SNI) score estimated from mapped signatures (default 0.95 for species, 0.99 for strains)     |
-| COVERED_SIG_LEN        | Total length of mapped signature regions (formerly “linear coverage”)                                                       |
-| BEST_SIG_COV           | Highest signature coverage observed (SIG_COV) at strain level                                                               |
-| DEPTH                  | Depth of coverage (TOTAL_BP_MAPPED / TOTAL_SIG_LEN)                                                                         |
-| REL_ABUNDANCE          | Relative abundance calculated using the specified abundance field (default: DEPTH)                                          |
-| PARENT_NAME            | Name of the parent taxon                                                                                                    |
-| PARENT_TAXID           | NCBI Taxonomy ID of the parent taxon                                                                                        |
-| TOTAL_READ_LEN         | Total length of the mapped reads                                                                                            |
-| READ_IDT               | Mapping identity (commonly (TOTAL_BP_MAPPED − TOTAL_BP_MISMATCH) / TOTAL_READ_LEN; may also account for indels if reported) |
-| TOTAL_BP_MISMATCH      | Total number of base-pair mismatches in the alignments                                                                      |
-| TOTAL_BP_INDEL         | Total number of base pairs involved in insertions/deletions (indels) in the alignments                                      |
-| SNI_NAIVE              | “Naive” SNI estimate (unadjusted identity estimate, as reported by the tool)                                                |
-| SNI_CI95_LH            | 95% confidence interval bounds for SNI (low/high, as reported)                                                              |
-| SIG_COV                | Signature coverage (COVERED_SIG_LEN / TOTAL_SIG_LEN)                                                                        |
-| MAPPED_SIG_LEN         | Total length of signature fragments that had at least one read mapped                                                       |
-| TOTAL_SIG_LEN          | Total length of all signature sequences for this taxon                                                                      |
-| COVERED_SIG_DEPTH      | Depth over covered regions only (TOTAL_BP_MAPPED / COVERED_SIG_LEN)                                                         |
-| COVERED_MAPPED_SIG_COV | Ratio of covered signature length to mapped signature length (COVERED_SIG_LEN / MAPPED_SIG_LEN)                             |
-| ZSCORE                 | Estimated Z-score for depth distribution (coverage uniformity indicator; lower is better)                                   |
-| GENOMIC_CONTENT_EST    | Estimated genomic content scaled by genome size (commonly TOTAL_BP_MAPPED / TOTAL_SIG_LEN × GENOME_SIZE)                    |
-| ABUNDANCE              | Raw abundance value (from the specified column used for REL_ABUNDANCE calculation)                                          |
-| REL_ABUNDANCE_DEPTH    | Relative abundance calculated using depth of coverage                                                                       |
-| REL_ABUNDANCE_GC       | Relative abundance calculated using genomic content estimate                                                                |
-| SIG_LEVEL              | Taxonomic level of the signatures used for mapping                                                                          |
-| GENOME_COUNT           | Number of reference genomes rolled up into this taxon                                                                       |
-| GENOME_SIZE            | Combined size of the original genomes for this taxon                                                                        |
-| NOTE                   | Additional information, including reasons for filtering if applicable                                                       |
-
-### Notes About Specific Fields
-
-- **BEST_SIG_COV**: This value is compared against the minimum signature coverage threshold (`--minCov`).
-- **READ_COUNT**: This value is compared against the minimum read count threshold (`--minReads`).
-- **COVERED_SIG_LEN**: This value is compared against the minimum signature length threshold (`--minLen`).
-- **ZSCORE**: This value is compared against the maximum Z-score threshold (`--maxZscore`). A high Z-score indicates uneven coverage which might suggest biased mapping.
-- **REL_ABUNDANCE**: The column used for this calculation can be specified with the `--relAbu` option. Valid options are DEPTH, READ_COUNT, or GENOMIC_CONTENT_ADJ.
-- **NOTE**: This field will contain reasons why a taxon was filtered out if it didn't meet the specified thresholds.
-
--------------------------------------------------------------------
-## USAGE
-
+```text
+https://ref-db.edgebioinformatics.org/gottcha2/latest/gottcha_db.species.tar
 ```
-gottcha2.py --help
-usage: gottcha2.py [-h] [-i [FASTQ] [[FASTQ] ...]] [-s [SAMFILE]] [-d [GOTTCHA2_db]] [-l [LEVEL]] [-ti [PATH]] [-np] [-pm <INT>] [-e TAXON[,TAXON2,...]] [-ef] [-eo] [-fm [STR]] [-r [FIELD]] [-t <INT>] [-o [DIR]] [-p <STR>] [-xm <STR>] [-mc <FLOAT>] [-mr <INT>] [-ml <INT>] [-mz <FLOAT>]
-                   [-mf <FLOAT>] [-nc] [-a [FILE]] [-rm {yes,no,auto}] [-c] [-v] [--silent] [--verbose] [--debug]
 
-Genomic Origin Through Taxonomic CHAllenge (GOTTCHA) is an annotation-independent and signature-based metagenomic taxonomic profiling tool that has significantly smaller FDR than other profiling tools. This program is a wrapper to map input reads to pre-computed signature databases using
-minimap2 and/or to profile mapped reads in SAM format. (VERSION: 2.1.9.1)
+You can also download database bundles manually from the same host if you prefer.
 
-options:
-  -h, --help            show this help message and exit
-  -i [FASTQ] [[FASTQ] ...], --input [FASTQ] [[FASTQ] ...]
-                        Input one or multiple FASTQ/FASTA file(s). Use space to separate multiple input files.
-  -s [SAMFILE], --sam [SAMFILE]
-                        Specify the input SAM file. Use '-' for standard input.
-  -d [GOTTCHA2_db], --database [GOTTCHA2_db]
-                        The path and prefix of the GOTTCHA2 database.
-  -l [LEVEL], --dbLevel [LEVEL]
-                        Specify the taxonomic level of the input database. You can choose one rank from "superkingdom", "phylum", "class", "order", "family", "genus", "species" and "strain". The value will be auto-detected if the input database ended with levels (e.g. GOTTCHA_db.species).
-  -ti [PATH], --taxInfo [PATH]
-                        Specify the path to the taxonomy information directory or file. The program will attempt to locate a matching .tax.tsv file for the specified database. If it cannot find one, it will use the ‘taxonomy_db’ directory located in the same directory as the executable by
-                        default.
-  -np, --nanopore       Adjust options for Nanopore reads. It will overwrite the other options to '-xm map-ont -mr 1 -mf 0 -mz 0'.
-  -pm <INT>, --mismatch <INT>
-                        Mismatch penalty for the aligner. [default: 10]
-  -e TAXON[,TAXON2,...], --extract TAXON[,TAXON2,...]
-                        Extract mapped reads for specific taxa to a FASTA or FASTQ file. You can specify taxa in one of the following ways: - Comma-separated list of taxon IDs: e.g., -e '1234,5678' - File containing a list of taxon IDs (one per line): e.g., -e '@taxids.txt' - File with read
-                        limits and format: e.g., -e '@taxids.txt:1000:fasta' This limits the number of reads extracted per taxon to <NUMBER> and outputs in <FORMAT> (fasta or fastq). Use 'all' to extract all matching taxa/reads. [default: None]
-  -ef, --extractFullRef
-                        Extract up to 20 sequences per reference from the SAM file and save them to a FASTA file. Equivalent to using: -e 'all:20:fasta'.
-  -eo, --extractOnly    While --extract is specified, this option will only extract the reads and not perform any further processing of the SAM file.
-  -fm [STR], --format [STR]
-                        Format of the results; available options include tsv, csv or biom. [default: tsv]
-  -r [FIELD], --relAbu [FIELD]
-                        The field will be used to calculate relative abundance. You can specify one of the following fields: "COVERED_SIG_LEN", "TOTAL_BP_MAPPED", "READ_COUNT" and "COVERED_SIG_DEPTH". [default: AGG_DEPTH]
-  -t <INT>, --threads <INT>
-                        Number of threads [default: 1]
-  -o [DIR], --outdir [DIR]
-                        Output directory [default: .]
-  -p <STR>, --prefix <STR>
-                        Prefix of the output file [default: <INPUT_FILE_PREFIX>]
-  -xm <STR>, --presetx <STR>
-                        The preset option (-x) for minimap2. Default value 'sr' for short reads. [default: sr]
-  -mc <FLOAT>, --minCov <FLOAT>
-                        Minimum linear coverage to be considered valid in abundance calculation. [default: 0.005]
-  -mr <INT>, --minReads <INT>
-                        Minimum number of reads to be considered valid in abundance calculation. [default: 3]
-  -ml <INT>, --minLen <INT>
-                        Minimum unique length to be considered valid in abundance calculation. [default: 60]
-  -mz <FLOAT>, --maxZscore <FLOAT>
-                        Maximum estimated z-score for the depths of the mapped region. Set to 0 to disable. [default: 30]
-  -mf <FLOAT>, --matchFactor <FLOAT>
-                        Minimum fraction of the read or signature fragment required to be considered a valid match. [default: 0.5]
-  -nc, --noCutoff       Remove all cutoffs. This option is equivalent to use [-mc 0 -mr 0 -ml 0 -mf 0 -mz 0]
-  -a [FILE], --accExclusionList [FILE]
-                        List of excluded accessions from the database (e.g. plasmid accessions).
-  -rm {yes,no,auto}, --removeMultipleHits {yes,no,auto}
-                        The multiple hit removal step is automatically enabled for sequence input files and disabled for SAM files. Users can explicitly control this behavior by specifying 'yes' or 'no' to force the step to be enabled or disabled. [default: auto]
-  -c, --stdout          Write on standard output.
-  -v, --version         Print version number.
-  --silent              Disable all messages.
-  --verbose             Provide verbose messages.
-  --debug               Debug mode. Provide verbose running messages and keep all temporary files.
+### Database bundle contents
+
+A standard profiling database should include these files with the same prefix:
+
+- `gottcha_db.<level>.fna.mmi` for `profile`
+- `gottcha_db.<level>.fna.tax.tsv` taxonomy mapping
+- `gottcha_db.<level>.fna.stats` signature and genome statistics
+
+Additional files used by fast mode:
+
+- `gottcha_db.<level>.fna.syldb` `sylph` database for prefiltering
+- `gottcha_db.<level>.fna.zip` archived signature sequences used to build the reduced reference
+
+Pass either the shared database prefix or the database directory to `-d/--database`. GOTTCHA2 locates the required sidecar files from that path. For example:
+
+```text
+/path/to/db/gottcha_db.species.fna
 ```
+
+or
+
+```text
+/path/to/db
+```
+
+### Download helper
+
+[Not available yet] Use the built-in downloader to fetch the default database tarball into a new `database/` directory:
+
+```bash
+gottcha2 download
+```
+
+See available options with:
+
+```bash
+gottcha2 download --help
+```
+
+---
+
+## Quick start
+
+These examples use the most common workflows. Replace the example paths and filenames with your own sample and database locations.
+
+### Example conventions
+
+- `gottcha2 profile` maps reads to the selected signature database and produces taxonomic reports.
+- `gottcha2 fast-profile` first narrow the reference set, then runs the profiling workflow on the reduced reference.
+- `gottcha2 extract` pulls reads assigned to selected taxa from an existing GOTTCHA2 BAM file.
+- `-d/--database` points to either a database prefix, such as `/path/to/db/gottcha_db.species.fna`, or to a directory that contains the matching database files.
+- `-i/--input` supplies one or more read files. Use two files for paired-end Illumina reads and one file for single-end or Nanopore reads.
+- `-b/--bam` reuses an existing sorted and indexed BAM instead of remapping reads.
+- `-t/--threads` controls the number of CPU threads used by mapping and related processing steps.
+- `-o/--outdir` chooses the output directory. GOTTCHA2 creates it if needed.
+- `-p/--prefix` sets the output filename prefix. If you omit it, GOTTCHA2 derives a prefix from the input filename or BAM name.
+- The backslash (`\`) at the end of a line lets long shell commands continue on the next line. You can also write each example as a single line.
+
+### 1) Profile Illumina paired-end reads
+
+Use this when your sample has forward and reverse FASTQ files.
+
+```bash
+gottcha2 profile \
+  -d /path/to/db/gottcha_db.species.fna \
+  -i sample_R1.fastq.gz sample_R2.fastq.gz \
+  -t 8 \
+  -o out \
+  -p sample
+```
+
+What this command does:
+
+- loads the species-level database specified with `-d`
+- maps both paired-end read files supplied after `-i`
+- uses 8 threads because of `-t 8`
+- writes results into the `out/` directory
+- names output files with the `sample` prefix, for example `sample.tsv`, `sample.full.tsv`, and `sample.gottcha_species.bam`
+
+Use a sample-specific prefix whenever you process multiple samples into the same output directory.
+
+### 2) Profile Illumina single-end reads
+
+Use this when each sample has one FASTQ file.
+
+```bash
+gottcha2 profile \
+  -d /path/to/db/gottcha_db.species.fna \
+  -i sample.fastq.gz \
+  -t 8 \
+  -o out
+```
+
+Because `-p/--prefix` is omitted, GOTTCHA2 derives the output prefix from `sample.fastq.gz`. Add `-p sample_name` if you want a shorter or more explicit prefix.
+
+### 3) Profile Oxford Nanopore reads
+
+Nanopore mode expects exactly one input file. Add `--nanopore` so GOTTCHA2 uses long-read preprocessing and Nanopore-oriented default thresholds.
+
+```bash
+gottcha2 profile \
+  -d /path/to/db/gottcha_db.species.fna \
+  -i ont_reads.fastq.gz \
+  --nanopore \
+  -t 8 \
+  -o out \
+  -p ont_sample
+```
+
+The important difference from short-read mode is `--nanopore`. In this mode, GOTTCHA2 chunks long reads before mapping and uses more permissive default alignment and error-rate settings. See [Oxford Nanopore mode](#oxford-nanopore-mode) for details.
+
+### 4) Re-run profiling from an existing BAM
+
+Use this when you already have a sorted and indexed GOTTCHA2 BAM and want to re-aggregate results with different thresholds. This avoids the slower read-mapping step.
+
+```bash
+gottcha2 profile \
+  -b sample.gottcha_species.bam \
+  -d /path/to/db/gottcha_db.species.fna \
+  -Mc 0.01 \
+  -Mr 10 \
+  -mi 0.95 \
+  -t 8 \
+  -o out \
+  -p sample.refiltered
+```
+
+What the non-default options mean:
+
+- `-b sample.gottcha_species.bam` reads alignments from an existing BAM instead of using `-i` input reads.
+- `-Mc 0.01` requires at least 1% signature coverage for abundance calculation.
+- `-Mr 10` requires at least 10 mapped reads.
+- `-mi 0.95` keeps only matches with at least 95% alignment identity.
+- `-p sample.refiltered` keeps the re-filtered output separate from the original run.
+
+The BAM must be coordinate-sorted and indexed. Keep the database path consistent with the database used for the original mapping.
+
+### 5) Run the faster prefiltering workflow
+
+Use `fast-profile` when you want to reduce runtime and memory usage while producing results comparable to the standard `profile` workflow. It does this by preselecting likely reference sequences before read mapping.
+
+```bash
+gottcha2 fast-profile \
+  -d /path/to/db/gottcha_db.species.fna \
+  -i sample.fastq.gz \
+  -t 8 \
+  -o out \
+  -p sample.fast
+```
+
+This command requires the standard database files plus fast-mode sidecars: `.syldb` and `.zip`. The outputs have the same general structure as `profile`, but mapping is performed against a reduced reference set selected by `sylph`.
+
+### 6) Extract reads for a taxon from an existing BAM
+
+Use `extract` after profiling when you want the reads assigned to one or more taxa. The example below extracts reads assigned to NCBI taxid `562`.
+
+```bash
+gottcha2 extract \
+  -b sample.gottcha_species.bam \
+  -e 562 \
+  -o out \
+  -p sample.ecoli
+```
+
+Key options:
+
+- `-b` points to the GOTTCHA2 BAM created by `profile` or `fast-profile`.
+- `-e` selects the taxon or taxa to extract. You can use taxids, names, or `@file` syntax.
+- `-o` and `-p` control where the extracted FASTA or FASTQ output is written.
+
+### Check the results
+
+After any profiling run, start with these files:
+
+```bash
+ls out
+less out/sample.gottcha_species.log
+column -t -s $'\t' out/sample.tsv | less -S
+column -t -s $'\t' out/sample.full.tsv | less -S
+```
+
+The summary report (`*.tsv`, `*.csv`, or `*.biom`) contains taxa that passed the selected filters. The full report (`*.full.tsv`) includes both passing and filtered taxa and records filtering reasons in the `NOTE` column.
+
+---
+
+## Command overview
+
+GOTTCHA2 uses a subcommand-style CLI:
+
+```text
+gottcha2 <command> [options]
+```
+
+| Command | Use it when you need to... | Typical starting point |
+| ------- | -------------------------- | ---------------------- |
+| `profile` | Map reads or reuse a BAM and generate taxonomic profiles. | `gottcha2 profile -d DB -i reads.fastq.gz -o out` |
+| `fast-profile` | Prefilter the database with `sylph`, then run profiling on a reduced reference set. | `gottcha2 fast-profile -d DB -i reads.fastq.gz -o out` |
+| `extract` | Extract reads assigned to one or more taxa from an existing BAM. | `gottcha2 extract -b sample.bam -e 562` |
+| `sam2bam` | Convert legacy GOTTCHA2 SAM output into sorted, indexed BAM. | `gottcha2 sam2bam -i sample.sam -o sample.bam` |
+| `download` | Download the default database bundle, when supported by your build. | `gottcha2 download` |
+| `version` | Print the installed GOTTCHA2 version. | `gottcha2 version` |
+
+Use `--help` after any command to see command-specific options, defaults, and examples:
+
+```bash
+gottcha2 profile --help
+gottcha2 extract --help
+```
+
+---
+
+## Profiling
+
+### Key concepts
+
+GOTTCHA2 profiles metagenomic samples by mapping sequencing reads directly to taxon-specific signature fragments. GOTTCHA2 consolidates alignments across each genome's signature space to compute coverage and depth statistics, then derives an ANI-like metric called the signature nucleotide identity score (`SNI_SCORE`). Genome-level results are subsequently aggregated to higher taxonomic ranks.
+
+### Oxford Nanopore mode
+
+With `--nanopore`, GOTTCHA2 first converts the input read file into a temporary FASTA of fixed-length chunks to make long reads easier to map. In the current implementation, Nanopore mode:
+
+- requires exactly one input file
+- splits reads into non-overlapping 150 bp chunks
+- drops the trailing remainder if it is shorter than 150 bp
+- removes inconsistent chunk assignments after mapping
+
+If you do not override them explicitly, Nanopore mode uses these defaults:
+
+- `--matchIdentity 0.85`
+- `--matchFraction 0.85`
+- `--matchLength 100`
+- `--errorRate 0.03`
+
+### Singature of interest
+
+Use `--sigList` to provide a text file containing one accession or signature ID per line. This is useful for plasmids, spike-ins, or other targets you want to track during profiling.
+
+Use `--sigListAction` to control how those reads are handled:
+
+- `report_only` keeps all reads and reports the count in `SOI_READ_COUNT`
+- `filter_out` removes reads matching listed accessions
+- `filter_in` keeps only reads matching listed accessions
+
+### Reporting level and database level
+
+The database level is usually auto-detected from the database prefix or BAM name. For example, `gottcha_db.species.fna` implies `species`, and `sample.gottcha_species.bam` implies `species`.
+
+If auto-detection is not possible, set it explicitly with `-l/--dbLevel`.
+
+---
+
+## Fast profile mode
+
+`fast-profile` is a convenience wrapper for `profile --fast`. It adds a `sylph` prefiltering step before read mapping:
+
+1. Query the `.syldb` database against the input sample.
+2. Collect the subset of candidate signatures.
+3. Extract those signatures from the `.zip` archive.
+4. Map reads only against that reduced reference.
+
+This mode is useful when you need faster execution with a smaller memory footprint. It still produces the standard GOTTCHA2 outputs, including the BAM and summary reports.
+
+---
+
+## Read extraction
+
+GOTTCHA2 can extract reads for one or more taxa from an existing BAM file. Taxa can be provided as:
+
+- comma-separated taxids, for example `-e "666,562"`
+- comma-separated taxon names, for example `-e "Vibrio cholerae,Escherichia coli"`
+- a file prefixed with `@`, for example `-e "@taxids.txt"`
+
+The `extract` command is shorthand for running `profile` with `--extract` and `--extractOnly`.
+
+### Example usages
+
+Extract reads mapping to taxid `666`:
+
+```bash
+gottcha2 extract \
+  -b sample.gottcha_species.bam \
+  -e 666
+```
+
+Extract with explicit match thresholds:
+
+```bash
+gottcha2 extract \
+  -b sample.gottcha_species.bam \
+  -e 666 \
+  -mi 0.9 \
+  -mf 0.9
+```
+
+Extract multiple taxa:
+
+```bash
+gottcha2 extract -b sample.gottcha_species.bam -e "1234,5678"
+gottcha2 extract -b sample.gottcha_species.bam -e "@taxids.txt"
+```
+
+Limit the number of reads per taxon and choose the output format with `:N:FORMAT`:
+
+```bash
+# up to 1000 reads per taxon, FASTQ output
+gottcha2 extract -b sample.gottcha_species.bam -e "@taxids.txt:1000:fastq"
+```
+
+Extract up to 20 representative sequences per profiled reference:
+
+```bash
+gottcha2 extract -b sample.gottcha_species.bam -ef
+```
+
+### Extracted record format
+
+Each extracted FASTA or FASTQ header encodes the matched reference, interval, taxon, and match statistics:
+
+```text
+>{READ_NAME}{MATE}|{REFERENCE}:{START}..{END} LEVEL={LEVEL} NAME={NAME} TAXID={TAXID} AOI={AOI} MG={MG} MI={MI} MF={MF}
+```
+
+Field definitions:
+
+- `READ_NAME`: read identifier
+- `MATE`: paired-end suffix (`.1`, `.2`, or empty)
+- `REFERENCE`: matched reference sequence name
+- `START..END`: mapped reference interval (1-based)
+- `LEVEL`: extracted taxonomic rank
+- `NAME`: extracted taxon name
+- `TAXID`: extracted taxonomy ID
+- `AOI`: accession-of-interest flag
+- `MG`: alignment length
+- `MI`: mapping identity
+- `MF`: mapping fraction
+
+Example:
+
+```text
+>read123.1|chrA|1|300|GCF10000:10..120 LEVEL=species NAME=Escherichia_coli TAXID=562 AOI=False MG=148 MI=98.65 MF=0.99
+ACGT...
+```
+
+---
+
+## Output files
+
+By default, outputs go to `--outdir` and use a prefix derived from `--prefix`, the first input filename, or the BAM name.
+
+Typical outputs:
+
+- `*.tsv`, `*.csv`, or `*.biom` - summary report at the requested reporting level
+- `*.full.tsv` - full report including filtered taxa and notes
+- `*.lineage.tsv` - lineage table for qualified taxa
+- `*.mpa.tsv` - MetaPhlAn-style output when `--mpa` is enabled
+- `*.extract.fasta` or `*.extract.fastq` - extracted reads when `--extract` or `extract` is used
+- `*.gottcha_<level>.bam` and `*.bai` - sorted BAM and index for reuse
+- `*.gottcha_<level>.log` - run log including thresholds and processing steps
+
+---
+
+## Thresholds and filtering
+
+Most taxonomic cutoffs default to `0` and are disabled unless you set them explicitly. Alignment thresholds are applied by default unless you lower them yourself.
+
+Use `--noCutoff` to disable taxonomic profiling cutoffs. This is equivalent to:
+
+```text
+-Mc 0 -Mr 0 -Ml 0 -Mz 0 -ss 0,0,0
+```
+
+### Alignment thresholds
+
+- `-mi, --matchIdentity <FLOAT>`
+  Minimum alignment identity for a valid match. Default: `0.95` for short reads, `0.85` for Nanopore mode.
+
+- `-mf, --matchFraction <FLOAT>`
+  Minimum aligned fraction for a valid match. Default: `0.95` for short reads, `0.85` for Nanopore mode.
+
+- `-mg, --matchLength <INT>`
+  Minimum alignment length in bp. Default: `100`.
+
+### Taxonomic profiling cutoffs
+
+- `-er, --errorRate <FLOAT>`
+  Estimated sequencing error rate. Default: `0.005` for short reads, `0.03` for Nanopore mode.
+
+- `-ss, --sniScore <FLOAT>[,<FLOAT>,<FLOAT>]`
+  SNI-score thresholds for `other,species,strain`. Default: `0.9,0.95,0.99`.
+
+- `-Mc, --minCov <FLOAT>`
+  Minimum signature coverage required for abundance calculation. Default: `0`.
+
+- `-Mr, --minReads <INT>`
+  Minimum number of mapped reads. Default: `0`.
+
+- `-Ml, --minLen <INT>`
+  Minimum covered signature length. Default: `0`.
+
+- `-Mz, --maxZscore <FLOAT>`
+  Maximum z-score for mapped-region depth distribution. Default: `0` (disabled).
+
+Filtered taxa remain visible in `*.full.tsv`, with the reason recorded in `NOTE`.
+
+---
+
+## Full report fields
+
+The full report (`<prefix>.full.tsv`) contains all computed metrics. The summary report contains the qualified rows shown at the requested reporting level.
+
+| Field Name             | Description |
+| ---------------------- | ----------- |
+| LEVEL                  | Taxonomic rank (`superkingdom` through `strain`) |
+| NAME                   | Taxon name |
+| TAXID                  | NCBI taxonomy ID |
+| READ_COUNT             | Reads mapped to this taxon |
+| TOTAL_BP_MAPPED        | Total mapped bases across this taxon's signatures |
+| SNI_SCORE              | Signature nucleotide identity used during filtering and aggregation |
+| COVERED_SIG_LEN        | Total covered signature length |
+| BEST_SIG_COV           | Highest signature coverage among rolled-up members |
+| DEPTH                  | Depth of coverage (`TOTAL_BP_MAPPED / TOTAL_SIG_LEN`) |
+| REL_ABUNDANCE_GC       | Relative abundance from genomic-content estimate |
+| REL_ABUNDANCE          | Relative abundance from the field selected by `--relAbu` |
+| PARENT_NAME            | Parent taxon name |
+| PARENT_TAXID           | Parent taxonomy ID |
+| AOI_READ_COUNT         | Reads matched to `--sigList` entries |
+| TOTAL_READ_LEN         | Total aligned read length |
+| TOTAL_BP_MISMATCH      | Total mismatched bases |
+| TOTAL_BP_INDEL         | Total inserted and deleted bases |
+| READ_WT_SNI            | Read-weighted identity estimate |
+| CONSENSUS_SEQ_SNI      | Consensus-sequence identity estimate |
+| SNI_CI95_LH            | Low and high 95% confidence bounds for identity |
+| SIG_COV                | Signature coverage (`COVERED_SIG_LEN / TOTAL_SIG_LEN`) |
+| MAPPED_SIG_LEN         | Signature length with at least one mapped read |
+| TOTAL_SIG_LEN          | Total signature length for the taxon |
+| COVERED_SIG_DEPTH      | Depth across covered signature only |
+| COVERED_MAPPED_SIG_COV | Covered fraction of mapped signature |
+| ZSCORE                 | Depth-distribution z-score |
+| GENOMIC_CONTENT_EST    | Genomic-content estimate |
+| ABUNDANCE              | Raw abundance value from `--relAbu` |
+| REL_ABUNDANCE_DEPTH    | Relative abundance computed from depth |
+| SIG_LEVEL              | Signature rank used for mapping |
+| GENOME_COUNT           | Number of rolled-up genomes |
+| GENOME_SIZE            | Combined genome size used for GC normalization |
+| NOTE                   | Filtering or rollup note |
+
+---
+
+## Troubleshooting
+
+### BAM input must be sorted and indexed
+
+If you provide `-b/--bam`, the BAM must already be coordinate-sorted and indexed.
+
+For legacy GOTTCHA2 SAM output, convert it with:
+
+```bash
+gottcha2 sam2bam -i sample.sam -o sample.bam -t 8
+```
+
+### Database sidecar files are required
+
+For `profile`, keep the database sidecar files next to the database prefix. At minimum, GOTTCHA2 expects:
+
+```text
+<db>.mmi
+<db>.tax.tsv
+<db>.stats
+```
+
+For `fast-profile`, it expects:
+
+```text
+<db>.syldb
+<db>.zip
+<db>.tax.tsv
+<db>.stats
+```
+
+### `--nanopore` requires one input file
+
+Nanopore mode only accepts a single FASTA or FASTQ input file. If you have multiple files, merge them first or process them separately.
+
+### Python and external dependency checks happen at runtime
+
+GOTTCHA2 checks for:
+
+- Python 3.9+
+- `minimap2`
+- `samtools`
+- `sylph` when `fast-profile` is used
+
+If one of these tools is missing from `PATH`, the run stops before mapping begins. Install the missing tool or activate the environment that contains it, then rerun the command.
+
+### No taxa are reported
+
+If the summary report is empty, check the full report and the log before rerunning:
+
+- `*.full.tsv` shows filtered taxa and the reason in `NOTE`.
+- `*.gottcha_<level>.log` records the thresholds and database files used.
+- Lowering `-Mc`, `-Mr`, `-mi`, or `-mf` can increase sensitivity, but may also increase false positives.
+
+### Fast profile cannot find `.syldb` or `.zip`
+
+`fast-profile` requires the standard database sidecar files plus the fast-mode `.syldb` and `.zip` files. If those files are missing, either download a fast-mode-compatible database bundle or use `profile` with the standard `.mmi` database.
+
+### Identity and SNI changed from older releases
+
+Modern GOTTCHA2 releases report `SNI_SCORE` from consensus identity. If you compare output against older `gottcha2.py` runs, expect differences in SNI-related columns and filtering behavior.
+
+---
+
+## License and citation
+
+- License: [TBD]
+- If you use GOTTCHA2 in publications, cite the GOTTCHA or GOTTCHA2 project, the database source, and the exact software version reported by `gottcha2 version`.
